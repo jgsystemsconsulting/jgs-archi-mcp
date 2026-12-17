@@ -1,10 +1,10 @@
 Product:      JGS Archi Bridge
-Version:      1.0.0
-Tag:          v1.0.0
-Release date: 2026-09-22
+Version:      1.1.0
+Tag:          v1.1.0
+Release date: 2026-12-17
 Maintainer:   JG Systems Consulting Ltd
 Repository:   https://github.com/jgsystemsconsulting/jgs-archi-mcp
 Upstream:     https://github.com/fanievh/archi-mcp-server
 Requires:     Archi 5.7+, Java 21+
-Bundle:       jgs-archi-bridge_1.0.0.archiplugin (bin/)
-Source SHA (dev repo): 5c5b3dcaca190cc53e7c4fc4512a14eeb84e639d
+Bundle:       jgs-archi-bridge_1.1.0.archiplugin (bin/)
+Source SHA (dev repo): 19dc9c82bf12871767bf8a5c785d63d87b786cd1

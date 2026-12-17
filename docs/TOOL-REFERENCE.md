@@ -2,7 +2,7 @@
 
 # Tool Reference
 
-Fast-scan index of all 69 MCP tools, grouped by category. This page is the
+Fast-scan index of all 74 MCP tools, grouped by category. This page is the
 lookup; full behavioural detail, edge cases, and worked examples live in the
 [README's Available Tools section](../README.md#available-tools) and
 [`usage.md`](usage.md). For a tool's exact parameter names, types, and
@@ -10,11 +10,37 @@ required fields, call the tool's `inputSchema` through any connected MCP
 client (`tools/list`); this page intentionally does not restate JSON
 schemas, so it can never drift from what the server actually serves.
 
-## Query & Model Inspection (6)
+## Dry-run
+
+Most mutation tools accept `dryRun` (boolean, default false). With it set, the
+tool runs every validation check the real call runs and returns the response
+the real call would have produced, minus persistence, plus `"dryRun": true` in
+the result. Nothing is written: no undo entry, no pending approval, no batch
+queue. A dry-run that would fail fails with the same error code as the real
+call. Created objects come back without an id; fields that point at an existing
+object, such as folder, view, or parent, are still present. Update dry-runs
+return the object as it is now rather than the projected after-state; pair the
+preview with a read of the target to see what would change. `bulk-mutate` takes
+the flag once for the whole call and reports each operation, including the ones
+that failed validation when `continueOnError` is set. A passing dry-run is not a
+guarantee: the model can change between the preview and the real call, so re-run
+without the flag to apply.
+
+`apply-element-spacing-recommendations`, `apply-group-spacing-recommendations`,
+and `apply-spacing-recommendations` also accept `dryRun`, but they predate this
+convention and return their recommendation payload instead of a mutation preview.
+The query tools `search-elements`, `search-relationships`, `get-relationships`,
+`get-views`, and `get-view-contents` carry an existing `dryRun` whose meaning is
+query filtering, not a mutation preview.
+`add-image-to-model`, the layout and routing tools, `undo`, `redo`,
+`set-session-filter`, and the batch session tools do not accept it.
+
+## Query & Model Inspection (7)
 
 | Tool | Purpose |
 |---|---|
 | `get-model-info` | Model overview: name, purpose, properties, element/relationship/view counts by type and layer |
+| `get-models` | List open models in Archi (`id`, `name`, `file`, dirty state, `sessionActive`) for `modelId` targeting |
 | `get-element` | Retrieve element(s) by ID, single or batch |
 | `get-views` | List views, with optional viewpoint/name filtering |
 | `get-view-contents` | Full view diagram contents: elements, relationships, positions, routing, styling |
@@ -35,18 +61,21 @@ schemas, so it can never drift from what the server actually serves.
 | Tool | Purpose |
 |---|---|
 | `create-element` | Create an ArchiMate element with type validation and duplicate detection |
-| `create-relationship` | Create a relationship with ArchiMate specification rule enforcement |
-| `create-view` | Create a new diagram view |
+| `create-relationship` | Create a relationship with ArchiMate specification rule enforcement and optional `documentation` |
+| `create-view` | Create a new diagram view (validates official Archi viewpoint IDs) |
 | `clone-view` | Duplicate an existing view with all visual contents |
 
-## Element, Relationship, View & Model Updates (4)
+## Element, Relationship, View & Model Updates (7)
 
 | Tool | Purpose |
 |---|---|
 | `update-element` | Update name, documentation, properties, or specialization |
 | `update-relationship` | Update name, documentation, properties, or specialization |
-| `update-view` | Update view name, viewpoint, documentation, properties |
+| `update-view` | Update view name, official viewpoint ID, documentation, properties |
 | `update-model` | Update the loaded model's own name, purpose, and properties |
+| `change-element-type` | Change ArchiMate types of elements in place (`refuse` or `to-association` on invalid relationships, `dryRun`) |
+| `change-relationship-type` | Change ArchiMate types of relationships in place with legality and junction checks (`dryRun`) |
+| `merge-elements` | Collapse duplicate elements into a target with policy, self-relationship, and parallel-fold options (`dryRun`) |
 
 ## ArchiMate Specializations (5)
 
@@ -95,10 +124,11 @@ schemas, so it can never drift from what the server actually serves.
 | `apply-group-spacing-recommendations` | Automated control loop to widen inter-group corridors |
 | `apply-spacing-recommendations` | Composed element + group spacing control loop |
 
-## Layout Assessment & Analysis (2)
+## Layout Assessment & Model Validation (3)
 
 | Tool | Purpose |
 |---|---|
+| `validate-model` | Read-only conformance checks for relationship legality, viewpoint conformance, visual nesting, semantic attributes, and orphan elements |
 | `assess-layout` | Assess view layout/routing quality across a multi-metric severity-tiered rating |
 | `detect-hub-elements` | Identify hub elements by visual connection count, with sizing suggestions |
 
@@ -139,6 +169,8 @@ schemas, so it can never drift from what the server actually serves.
 |---|---|
 | `add-image-to-model` | Import an image into the model archive |
 | `list-model-images` | List images stored in the model archive |
+
+Caller-chosen filesystem paths (`export-view`'s `outputDirectory`, `add-image-to-model`'s `filePath`) must resolve inside the open model directory, or inside `mcp.server.allowedPathRoots` when set. See `SECURITY.md`.
 
 ## Batch & Mutation Control (4)
 

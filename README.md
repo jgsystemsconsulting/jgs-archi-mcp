@@ -8,7 +8,7 @@ An Eclipse PDE plugin for [Archi](https://www.archimatetool.com/) that exposes A
 
 JGS Archi Bridge embeds an HTTP server inside Archi that speaks MCP. Once running, any MCP-compatible LLM client (Claude, Cline, LM Studio, etc.) can connect and interact with the currently open ArchiMate model: asking questions, searching elements, traversing relationships, composing view diagrams, and even creating or modifying model content.
 
-The server provides **69 MCP tools** across querying, searching, creating, layout, routing, assessment, batch operations, images, specializations, and more, plus **14 MCP resources** with ArchiMate reference material, workflow guides, and a viewpoint recipe library for LLMs.
+The server provides **74 MCP tools** across querying, searching, creating, refactoring, validation, layout, routing, assessment, batch operations, images, specializations, and more, plus **15 MCP resources** with ArchiMate reference material (including machine-readable metamodel JSON), workflow guides, and a viewpoint recipe library for LLMs.
 
 **Example conversation:**
 
@@ -264,13 +264,14 @@ untrusted input.
 
 ## Available Tools
 
-The server exposes **69 MCP tools** organised into functional categories.
+The server exposes **74 MCP tools** organised into functional categories. Mutation tools accept an optional `dryRun` parameter: set it true to validate and preview the change without applying it. The full convention is in [docs/TOOL-REFERENCE.md](docs/TOOL-REFERENCE.md#dry-run). Most model-addressing tools also accept an optional `modelId` parameter (returned by `get-models`) to target a specific open model when two or more models are open in Archi.
 
-### Query & Model Inspection (6 tools)
+### Query & Model Inspection (7 tools)
 
 | Tool | Description |
 |---|---|
 | `get-model-info` | Model overview: name, `purpose`, custom `properties`, element/relationship/view counts by type and layer, plus specialization count. Read counterpart to `update-model` |
+| `get-models` | List every model open in Archi (`id`, `name`, `file`, dirty flag, and `sessionActive`), so an agent can target a specific model with `modelId` |
 | `get-element` | Retrieve element(s) by ID (single via `id` or batch via `ids` array) |
 | `get-views` | List views with optional viewpoint type or name filtering |
 | `get-view-contents` | View diagram contents: elements, relationships, visual positions, connection routing, image visuals, and the full styling surface (typography, gradient, alignment, line style, `labelExpression`) so styling mutations can be read back and verified. `format: "tree"` returns the containment hierarchy, descending both visual groups **and** ArchiMate-element containers; nested children appear in the parent node's `children` array with a `childCount`. Graph nodes and edges also carry their visual identifiers (`viewObjectId` on nodes, `viewConnectionId` on edges) so a returned visual can be fed straight into `remove-from-view` / `update-view-object` / `update-view-connection` without a second lookup. On Archi 5.10, connections also report `relativePosition` (the connection "Label Offset" anchor), so an offset applied by `auto-route-connections` can be read back programmatically (omitted on Archi 5.7 and for the un-offset default) |
@@ -283,26 +284,29 @@ The server exposes **69 MCP tools** organised into functional categories.
 |---|---|
 | `search-elements` | Full-text search across element names, documentation, and properties with optional type, layer, and `specialization` filters |
 | `search-relationships` | Search all relationships by text, type, source/target element layer, and `specialization` (no element ID needed) |
-| `get-or-create-element` | Discovery-first: returns existing element if exact name+type match exists, otherwise creates new |
-| `search-and-create` | Combined search + conditional create with duplicate candidate display |
+| `get-or-create-element` | Discovery-first: returns existing element if exact name+type match exists, otherwise creates new Optional dryRun validates and previews without applying. |
+| `search-and-create` | Combined search + conditional create with duplicate candidate display Optional dryRun validates and previews without applying. |
 
 ### Element & Relationship Creation (4 tools)
 
 | Tool | Description |
 |---|---|
-| `create-element` | Create an ArchiMate element with type validation and duplicate detection. Optional `specialization` parameter auto-creates the specialization on first use. A `folderId` that points at a folder whose ArchiMate layer is illegal for the element type is rejected up front with `FOLDER_LAYER_MISMATCH` (delegated to Archi's own folder rules) rather than failing later when Archi saves the model |
-| `create-relationship` | Create a relationship with ArchiMate specification rule enforcement. Optional `specialization` parameter auto-creates the specialization on first use. Optional type-conditional semantic attributes: `accessType` (AccessRelationship), `associationDirected` (AssociationRelationship), `influenceStrength` (InfluenceRelationship) |
-| `create-view` | Create a new diagram view with optional viewpoint and connection router type |
-| `clone-view` | Duplicate an existing view with all visual contents (elements, groups, notes, connections, bendpoints, styling). The clone references the same model objects |
+| `create-element` | Create an ArchiMate element with type validation and duplicate detection. Optional `specialization` parameter auto-creates the specialization on first use. A `folderId` that points at a folder whose ArchiMate layer is illegal for the element type is rejected up front with `FOLDER_LAYER_MISMATCH` (delegated to Archi's own folder rules) rather than failing later when Archi saves the model Optional dryRun validates and previews without applying. |
+| `create-relationship` | Create a relationship with ArchiMate specification rule enforcement. Optional `documentation`, `specialization` (auto-creates on first use), and type-conditional semantic attributes (`accessType`, `associationDirected`, `influenceStrength`). Optional `dryRun` validates and previews without applying. |
+| `create-view` | Create a new diagram view with optional official ArchiMate `viewpoint` ID and connection router type. Unknown viewpoint IDs are rejected with `INVALID_PARAMETER`. Optional `dryRun` validates and previews without applying. |
+| `clone-view` | Duplicate an existing view with all visual contents (elements, groups, notes, connections, bendpoints, styling). The clone references the same model objects Optional dryRun validates and previews without applying. |
 
-### Element, Relationship, View & Model Updates (4 tools)
+### Element, Relationship, View & Model Updates (7 tools)
 
 | Tool | Description |
 |---|---|
-| `update-element` | Update element name, documentation, properties, or `specialization` (pass `""` to clear) |
-| `update-relationship` | Update relationship name, documentation, properties, or `specialization` (pass `""` to clear). Optional type-conditional semantic attributes: `accessType` (AccessRelationship), `associationDirected` (AssociationRelationship), `influenceStrength` (InfluenceRelationship). Source, target, and type are immutable |
-| `update-view` | Update view name, viewpoint, documentation, properties, or connection router type |
-| `update-model` | Update the loaded model's own `name`, `purpose`, and custom `properties` as a single undo unit. At least one of the three must be provided; omitted fields stay unchanged. Empty-string `purpose` clears the field; null property values remove a key |
+| `update-element` | Update element name, documentation, properties, or `specialization` (pass `""` to clear) Optional dryRun validates and previews without applying. |
+| `update-relationship` | Update relationship name, documentation, properties, or `specialization` (pass `""` to clear). Optional type-conditional semantic attributes: `accessType` (AccessRelationship), `associationDirected` (AssociationRelationship), `influenceStrength` (InfluenceRelationship). Source, target, and type are immutable Optional dryRun validates and previews without applying. |
+| `update-view` | Update view name, official ArchiMate `viewpoint` ID (pass `""` to clear; unknown IDs rejected with `INVALID_PARAMETER`), documentation, properties, or connection router type. Optional `dryRun` validates and previews without applying. |
+| `update-model` | Update the loaded model's own `name`, `purpose`, and custom `properties` as a single undo unit. At least one of the three must be provided; omitted fields stay unchanged. Empty-string `purpose` clears the field; null property values remove a key Optional dryRun validates and previews without applying. |
+| `change-element-type` | Change ArchiMate types of existing elements in place (`id`, `name`, `documentation`, `properties`, `features`, relationship ends, diagram objects kept; layer folder updated; specialization dropped). Supports `invalidRelationships` (`refuse` or `to-association`). Optional `dryRun` previews without applying. |
+| `change-relationship-type` | Change ArchiMate types of existing relationships in place, validating relationship legality and junction type uniformity. Optional `dryRun` previews without applying. |
+| `merge-elements` | Collapse duplicate elements of the same type into one surviving target element, repointing relationships and diagram objects with `union`/`keep-target`/`append` property policy, self-relationship policy, optional `mergedFrom` tracking, and optional `collapseParallel`. Optional `dryRun` previews without applying. |
 
 ### ArchiMate Specializations (5 tools)
 
@@ -311,9 +315,9 @@ Specializations are IS-A subtypes of ArchiMate concept types (e.g. "Microservice
 | Tool | Description |
 |---|---|
 | `list-specializations` | List every specialization defined on the model with `(name, conceptType, layer, usageCount, imagePath)`. Optional `conceptType` filter |
-| `create-specialization` | Define a specialization explicitly without creating any element. Idempotent on duplicate `(name, conceptType)`, useful for pre-registering vocabulary at session start. Optional `imagePath` sets the specialization's icon (Archi renders it on every concept of that specialization) |
-| `update-specialization` | Rename a specialization and/or set its icon. Refuses to merge into an existing target name. Existing references move with the rename. Optional `imagePath` (set/change icon) and `clearImagePath: true` (explicit clear), mutually exclusive. At least one of `newName`, `imagePath`, or `clearImagePath` must be supplied |
-| `delete-specialization` | Delete a specialization. Refuses by default if any concept uses it; pass `force: true` to detach references and delete in one atomic command |
+| `create-specialization` | Define a specialization explicitly without creating any element. Idempotent on duplicate `(name, conceptType)`, useful for pre-registering vocabulary at session start. Optional `imagePath` sets the specialization's icon (Archi renders it on every concept of that specialization) Optional dryRun validates and previews without applying. |
+| `update-specialization` | Rename a specialization and/or set its icon. Refuses to merge into an existing target name. Existing references move with the rename. Optional `imagePath` (set/change icon) and `clearImagePath: true` (explicit clear), mutually exclusive. At least one of `newName`, `imagePath`, or `clearImagePath` must be supplied Optional dryRun validates and previews without applying. |
+| `delete-specialization` | Delete a specialization. Refuses by default if any concept uses it; pass `force: true` to detach references and delete in one atomic command Optional dryRun validates and previews without applying. |
 | `get-specialization-usage` | Audit query: lists every element and relationship referencing a specialization. Call before rename or delete |
 
 ### View Composition (9 tools)
@@ -326,22 +330,22 @@ A view object can also **anchor** to a target container via `update-view-object`
 
 | Tool | Description |
 |---|---|
-| `add-to-view` | Place a model element onto a view diagram (same element can appear on multiple views). Optional `imagePath`, `imagePosition`, `showIcon` for custom icon overlays, `labelExpression` for a per-view-object dynamic label template (e.g. `"${name}"`, `"${property:Owner}"`), and `recede: false` to suppress the auto-backdrop when nesting inside an unauthored-fill container |
-| `add-group-to-view` | Add a visual grouping rectangle (pure visual container, no model representation). Optional `imagePath`, `imagePosition`, `showIcon` for custom icon overlays, and `recede: false` to suppress the auto-backdrop when nesting inside an unauthored-fill container |
-| `add-note-to-view` | Add a text note annotation (pure visual, no model representation). Optional `imagePath`, `imagePosition`, `showIcon`, and note-specific `borderType` |
-| `add-view-reference-to-view` | Embed another ArchiMate view as a clickable thumbnail (the agent-driven equivalent of Archi GUI's drag-view-onto-view). Requires `viewId` (target) and `referencedViewId` (source). The referenced view's name is not stored on the visual: renaming the referenced view auto-updates every embedding |
-| `add-image-to-view` | Add a standalone image as a first-class diagram node (sibling to notes, groups, and view-references). Requires `viewId` and an `imagePath` returned by `add-image-to-model` or `list-model-images`. Default size is the image's natural dimensions; typo'd paths are rejected with `IMAGE_NOT_FOUND`. Distinct from `update-view-object`'s `imagePath`, which sets an icon overlay on an existing element |
-| `add-connection-to-view` | Add a visual connection representing an existing model relationship, with optional styling, label suppression, and label positioning |
-| `update-view-object` | Update position, size, styling, image, `labelExpression`, and/or `anchor` of a visual element on a view. Optional anchoring (`anchorTarget`, `anchorEdge` `below`/`above`/`right`/`left`, default `below`, `anchorDx`/`anchorDy`) makes the object *follow* a target container's edge, resolved from the target's current bounds at commit time instead of a frozen absolute position, so a note stays below a group as the group grows. Target and object must share a coordinate space; pass an empty `anchorTarget` to clear |
-| `update-view-connection` | Replace bendpoints, update styling, toggle label visibility, and/or set label position of a connection on a view |
-| `apply-positions` | Apply a complete visual layout atomically (up to 10,000 entries per call) |
+| `add-to-view` | Place a model element onto a view diagram (same element can appear on multiple views). Optional `imagePath`, `imagePosition`, `showIcon` for custom icon overlays, `labelExpression` for a per-view-object dynamic label template (e.g. `"${name}"`, `"${property:Owner}"`), and `recede: false` to suppress the auto-backdrop when nesting inside an unauthored-fill container Optional dryRun validates and previews without applying. |
+| `add-group-to-view` | Add a visual grouping rectangle (pure visual container, no model representation). Optional `imagePath`, `imagePosition`, `showIcon` for custom icon overlays, and `recede: false` to suppress the auto-backdrop when nesting inside an unauthored-fill container Optional dryRun validates and previews without applying. |
+| `add-note-to-view` | Add a text note annotation (pure visual, no model representation). Optional `imagePath`, `imagePosition`, `showIcon`, and note-specific `borderType` Optional dryRun validates and previews without applying. |
+| `add-view-reference-to-view` | Embed another ArchiMate view as a clickable thumbnail (the agent-driven equivalent of Archi GUI's drag-view-onto-view). Requires `viewId` (target) and `referencedViewId` (source). The referenced view's name is not stored on the visual: renaming the referenced view auto-updates every embedding Optional dryRun validates and previews without applying. |
+| `add-image-to-view` | Add a standalone image as a first-class diagram node (sibling to notes, groups, and view-references). Requires `viewId` and an `imagePath` returned by `add-image-to-model` or `list-model-images`. Default size is the image's natural dimensions; typo'd paths are rejected with `IMAGE_NOT_FOUND`. Distinct from `update-view-object`'s `imagePath`, which sets an icon overlay on an existing element Optional dryRun validates and previews without applying. |
+| `add-connection-to-view` | Add a visual connection representing an existing model relationship, with optional styling, label suppression, and label positioning Optional dryRun validates and previews without applying. |
+| `update-view-object` | Update position, size, styling, image, `labelExpression`, and/or `anchor` of a visual element on a view. Optional anchoring (`anchorTarget`, `anchorEdge` `below`/`above`/`right`/`left`, default `below`, `anchorDx`/`anchorDy`) makes the object *follow* a target container's edge, resolved from the target's current bounds at commit time instead of a frozen absolute position, so a note stays below a group as the group grows. Target and object must share a coordinate space; pass an empty `anchorTarget` to clear Optional dryRun validates and previews without applying. |
+| `update-view-connection` | Replace bendpoints, update styling, toggle label visibility, and/or set label position of a connection on a view Optional dryRun validates and previews without applying. |
+| `apply-positions` | Apply a complete visual layout atomically (up to 10,000 entries per call) Optional dryRun validates and previews without applying. |
 
 ### View Cleanup (2 tools)
 
 | Tool | Description |
 |---|---|
-| `remove-from-view` | Remove a visual element or connection from a view (model object preserved) |
-| `clear-view` | Remove all visual elements and connections from a view (model objects preserved) |
+| `remove-from-view` | Remove a visual element or connection from a view (model object preserved) Optional dryRun validates and previews without applying. |
+| `clear-view` | Remove all visual elements and connections from a view (model objects preserved) Optional dryRun validates and previews without applying. |
 
 ### Layout & Routing (11 tools)
 
@@ -361,12 +365,13 @@ A view object can also **anchor** to a target container via `update-view-object`
 | `apply-group-spacing-recommendations` | Sibling-symmetric convenience tool that runs the same embedded control loop to widen inter-group corridors only (preserves group ordering and topology). Hub-aware connected-pair tier rises to 100/140/160 px. Returns before/after `assess-layout` snapshots plus `terminationReason` / `iterationCount` / `appliedDeltas[]`. `dryRun: true` previews. With hub sizing and `apply-element-spacing-recommendations` this completes the routing-preconditions triad |
 | `apply-spacing-recommendations` | Composed convenience tool that runs TWO coordinated control loops (element arm, then inter-group arm) in one transactional call. The `scope` parameter (`both` / `element` / `group`) selects which arm(s) run. The inflation-knee constants are **per-iteration step caps** (+80 px element / +100 px inter-group per iteration), preventing cumulative-inflation-past-the-knee without a fixed per-call ceiling; `elementKneeClampApplied` / `groupKneeClampApplied` surface when a step cap fires. Reports per-arm `terminationReason` / iteration counts / applied deltas. Use when both axes need adjustment; single-arm siblings cover single-axis changes |
 
-### Layout Assessment & Analysis (2 tools)
+### Layout Assessment & Model Validation (3 tools)
 
 > Metric acronyms below (M1-M6, R8, `parallelConnectionGap_V_p10` (V_p10), HPQ) are defined in the [glossary](docs/glossary.md).
 
 | Tool | Description |
 |---|---|
+| `validate-model` | Read-only conformance oracle checking ArchiMate relationship legality, official viewpoint conformance, unbacked visual nesting, unset/default relationship semantic attributes (`accessType`, `influenceStrength`, `associationDirected`), and orphan elements. Optional `viewId`, `viewpoint`, and `checks` filters |
 | `assess-layout` | Assess view layout quality across the legacy 8-metric severity-tiered rating (overlaps, crossings, pass-throughs, coincident segments, non-orthogonal terminals, spacing, alignment, label overlaps) plus the perception-aligned metrics (M1 visible-segment-length non-orthogonal terminals, M2 interior terminations, M3 zigzags, M4 connection-vs-edge coincidence, M5 hub-port quality, R8 corridor utilisation) and the M6 two-dimensional rating (layout tier × routing tier). Also reports the informational `parallelConnectionGap_V_p10` signal (10th-percentile parallel-segment gap on the V axis, anchored at 13.30 px on the ArchiMate reference) for narrow-corridor regime detection. Informational detections cover label truncation, parent-label obscured by child, image sibling overlap (`imageSiblingOverlapCount`: now also examines specialization icons and sizes images from their true pixel dimensions), and clipped notes (`noteClipCount`: a note whose text needs more height than its box, typically an explicit `height` that defeats auto-fit). Connection-label overlap detection is render-calibrated (glyph box widened 1.35× to match Archi's rendering) and now flags a label rendered on its own endpoint box (the channel `auto-route-connections` clears via the Archi 5.10 Label Offset), while correctly ignoring labels suppressed with `showLabel: false` and labels already lifted clear by an applied Label Offset (offset-aware). The own-endpoint test combines an area-fraction rule with a box-coverage rule (catching a label blanketing a tiny endpoint box such as a junction), a short-segment promotion (lowering the bar when the label is wider than the first/last segment it anchors to), and a junction near-zero bar (a Junction renders as a solid dark shape with no readable interior, so a label grazing its own junction endpoint is flagged at ~5% (catching an oversized junction the box-coverage rule, which only fires on a tiny one, misses). A rating-affecting `hubNeighbourClearanceMin` (px) reports the tightest hub-edge-to-spoke-row clearance on any crowded hub face; a value below the 60 px crowding floor caps the layout tier so a hub enlarged until it crowds its neighbours can no longer rate `good` (`-1.0` = no measurable hub, no rating impact). Two route-quality detections affect the routing tier: `connectionThroughNoteCount` flags a connection routed straight through a note's box or an element's rendered image rectangle (binary-presence Tier-3R cap-good; complements the box-based `connectionPassThroughs`, which the routing tier takes the worse of so there is no double penalty), and `nonOrthogonalInteriorSegmentCount` extends the non-orthogonal-terminal check to mid-route segments (Tier-2R cap-fair, ratio-bucketed like its terminal sibling and combined with it by the worse). Two further informational detections cover redundant collinear bendpoints (`connectionRedundantBendpointCount`: a removable point on a *horizontal or vertical* run whose deletion would not change the rendered orthogonal shape, distinct from `zigzagCount`; near-collinear diagonal micro-jogs and router-pinned terminal egress-stub ports are excluded, so a nonzero count means a genuinely collapsible interior point that a `terminals-only` re-route removes) and same-colour container/child "flat-blob" fills (`containerFillEqualsChildCount`: backstop for the auto-recede backdrop, firing only on an *authored* same-colour fill). Three further informational detections close the label/border blind spots: `connectionGrazesVisualCount` flags a connection touching or clipping a note's or image's *border band* (the outer strip the through-visual interior test discards, including visuals too small to inset; disjoint from `connectionThroughNoteCount`, so a crossing is classified as exactly one of through or graze); `labelOnNoteCount` flags a connection *label* rendered on a note's rectangle (the caption collision the route detectors cannot see, since a label is positioned independently of the line); and `labelOnGroupCount` flags a connection label on a visual group's *title band* (the title-strip collision the label-overlap detector skips, as it treats groups as transparent containers; a label in the group body is not flagged). Two more informational detections sharpen the terminal/edge picture: `offFaceParallelTerminalCount` flags a connection whose terminal route *departs* an element face then runs parallel hugging it (the first exterior segment travels along the departed face within 8 px of it): the sub-pixel-off exit stub the visible-length guard suppresses in `nonOrthogonalTerminalCount`, resolved via the same terminal-slot face attribution and never feeding the rating (it is the oracle `auto-route-connections` drives to zero); `coincidentFacePortCount` flags an element face on which two or more connection terminals collide onto the *same* perimeter port (two edges appear to leave one point): the blind spot in `hubPortQualityScore` (M5), whose per-face guard never scores a face carrying only two or three coincident connections, so it reads a vacuous `1.0` despite the collision (informational, M5 untouched; the oracle the router's coincident-port dissolution drives to zero); and the M4 edge-coincidence detector now enumerates *every* grazed element via `edgeCoincidenceGrazedElementCount` with an `edgeCoincidenceGrazedElements` element-id violator key, while the rating-bearing `connectionEdgeCoincidenceCount` and its connection-id `edgeCoincidence` key stay byte-identical (counted once per connection). The headline rating is also de-noised: `ratingBreakdown.overallExcludingAcceptedCosmetics` recomputes `overallRating` with the `nonOrthogonalTerminals` contribution removed (diagonal terminal segments are the straight-line signature of ELK auto-layout), as a floor that can only equal or improve `overallRating`; when the two differ, the gap is terminal cosmetics only (clear with `auto-route-connections` mode `terminals-only`, or accept); when equal, the rating reflects a real defect. A `coverage` map declares, per defect dimension, whether the run actually evaluated it (`checked`: detector ran and fully covers the dimension; `partial`: covers only some failure modes, so render-verify the rest; `not-checked`: no detector, absence is unknown; `not-applicable`), so a done-gate can tell "checked and clean" from "partially checked" from "never looked" by reading both `coverage` and `ratingBreakdown`; informational, never affects a rating. Most dimensions report a fixed registry level, but `labelOverlaps` is *contextual*: declared `checked`, it downgrades to `partial` on any run where a label is wider than its hosting segment (a label can crowd a neighbour box while still clearing it geometrically, so the overlap count is honestly zero yet the crowding mode is unverified); and `corridorCentering` is a standing `not-checked`, making explicit that `corridorUtilisationScore` measures multi-occupant corridor *spread*, not whether a single route centres versus hugs an edge. M3 (zigzag) skips connections already classified as pass-throughs so a single connection is not double-labelled. Self-element pass-throughs are reported but excluded from rating. The `nextSteps[]` envelope names the right precondition tool with violator IDs attached when an overlap, boundary violation, low hub-port-quality score, or grouped-view spacing/crossing breach is detected, and, for a near-saturated container-nested-hub view, emits a single diagnostic resize-vs-reposition step (gated on the clearance reading) instead of generic spacing inflation. The off-face parallel-terminal remedy is router-consistent and honest: a confident layout fix when the local corridor is below the healthy floor, otherwise a deferral to `auto-route-connections` (cross-referencing the `EGRESS_LIFT_LAYOUT_BOUND` warning) rather than over-promising a perpendicular re-route, and on a contested hub face (two or more connections sharing it) it names *spreading the connections* rather than a plain widen. Optional `includeViolatorIds` returns per-metric visual object IDs for targeted fixes. Optional `scope` selects `single` (default: the one `viewId`) or `all-views`, which assesses every diagram and returns a compact per-view map (`{name, overallRating, overallExcludingAcceptedCosmetics, elementCount, connectionCount, overlapCount, nonOrthogonalTerminalCount, connectionPassThroughCount}`) for a one-call close-out sweep, then drill into any `fair`/`poor` view with a single-scope call |
 | `detect-hub-elements` | Identify hub elements by counting visual connections per element, sorted descending. Hub thresholds: ≥ 5 connections is a hub candidate; > 6 connections gets an explicit 1D sizing suggestion `baseDimension + 15px × (connectionCount − 6)`; for elements with > 12 connections the response also surfaces a 2D-resize suggestion (`width += 15 × ⌈excess/2⌉`, `height += 15 × ⌊excess/2⌋`) so the agent can distribute ports across all four edges. The assessor's internal `M5_FACE_GUARD_MIN_CONNECTIONS = 4` is a separate per-face guard for the M5 hub-port-quality metric, not a hub-detection threshold |
 
@@ -374,7 +379,7 @@ A view object can also **anchor** to a target container via `update-view-object`
 
 | Tool | Description |
 |---|---|
-| `auto-connect-view` | Create visual connections for all existing model relationships between elements already placed on a view. Optional `showLabel: false` to suppress labels, and optional `lineColor`, `fontColor`, `lineWidth` to batch-style every connection it creates (combine with `relationshipTypes` filter to style by type) |
+| `auto-connect-view` | Create visual connections for all existing model relationships between elements already placed on a view. Optional `showLabel: false` to suppress labels, and optional `lineColor`, `fontColor`, `lineWidth` to batch-style every connection it creates (combine with `relationshipTypes` filter to style by type) Optional dryRun validates and previews without applying. |
 
 ### Folder Management (5 tools)
 
@@ -382,30 +387,30 @@ A view object can also **anchor** to a target container via `update-view-object`
 |---|---|
 | `get-folders` | List folders (root-level by default, or children of a specific folder) |
 | `get-folder-tree` | Folder hierarchy as a nested tree structure |
-| `create-folder` | Create a new subfolder |
-| `update-folder` | Update folder name, documentation, or properties |
-| `move-to-folder` | Move a model object (element, relationship, view, or folder) to a different parent folder. A move into a folder whose ArchiMate layer is illegal for the object is rejected with `FOLDER_LAYER_MISMATCH`, the same fail-fast check `create-element` applies |
+| `create-folder` | Create a new subfolder Optional dryRun validates and previews without applying. |
+| `update-folder` | Update folder name, documentation, or properties Optional dryRun validates and previews without applying. |
+| `move-to-folder` | Move a model object (element, relationship, view, or folder) to a different parent folder. A move into a folder whose ArchiMate layer is illegal for the object is rejected with `FOLDER_LAYER_MISMATCH`, the same fail-fast check `create-element` applies Optional dryRun validates and previews without applying. |
 
 ### Deletion (4 tools)
 
 | Tool | Description |
 |---|---|
-| `delete-element` | Delete an element: cascades relationships and view references across all views |
-| `delete-relationship` | Delete a relationship: cascades view connections across all views |
-| `delete-view` | Delete a view and its visual contents (model elements preserved) |
-| `delete-folder` | Delete a folder (requires `force: true` for non-empty folders) |
+| `delete-element` | Delete an element: cascades relationships and view references across all views Optional dryRun validates and previews without applying. |
+| `delete-relationship` | Delete a relationship: cascades view connections across all views Optional dryRun validates and previews without applying. |
+| `delete-view` | Delete a view and its visual contents (model elements preserved) Optional dryRun validates and previews without applying. |
+| `delete-folder` | Delete a folder (requires `force: true` for non-empty folders) Optional dryRun validates and previews without applying. |
 
 ### Export (1 tool)
 
 | Tool | Description |
 |---|---|
-| `export-view` | Render a view as PNG, JPG, SVG, or PDF: returned inline (base64 / blob) or written to file. Optional `quality` (1-100, default 90) for JPEG encoding; ignored for other formats. Vector formats (SVG, PDF) leave `width`/`height` unset because they are resolution-independent. Optional `outputDirectory` controls where files are saved (auto-creates directories; defaults to temp). SVG and PDF require the `com.archimatetool.export.svg` bundle that ships with Archi 5.7+. Each response carries the model's monotonic mutation counter as `modelVersion` (inline mode: top-level field; file mode: in `_meta`); compare it *numerically* against a later `assess-layout` `_meta.modelVersion`: a lower export value means the model changed after the render, so the image is stale and should be re-exported before a visual close-out |
+| `export-view` | Render a view as PNG, JPG, SVG, or PDF: returned inline (base64 / blob) or written to file. Optional `quality` (1-100, default 90) for JPEG encoding; ignored for other formats. Vector formats (SVG, PDF) leave `width`/`height` unset because they are resolution-independent. Optional `outputDirectory` controls where files are saved (auto-creates directories; defaults to temp). A non-blank `outputDirectory` must resolve inside the model directory or `mcp.server.allowedPathRoots`; omit it to use the temp directory. SVG and PDF require the `com.archimatetool.export.svg` bundle that ships with Archi 5.7+. Each response carries the model's monotonic mutation counter as `modelVersion` (inline mode: top-level field; file mode: in `_meta`); compare it *numerically* against a later `assess-layout` `_meta.modelVersion`: a lower export value means the model changed after the render, so the image is stale and should be re-exported before a visual close-out |
 
 ### Images (2 tools)
 
 | Tool | Description |
 |---|---|
-| `add-image-to-model` | Import an image (icon) into the model archive. Preferred: `filePath` (local file) or `url` (HTTP download); these bypass LLM text channel and avoid base64 corruption. Fallback: `imageData` (base64). Provide exactly ONE. Returns the archive `imagePath` for use with view composition tools. Images are deduplicated |
+| `add-image-to-model` | Import an image (icon) into the model archive. Preferred: `filePath` (local file) or `url` (HTTP download); these bypass LLM text channel and avoid base64 corruption. Fallback: `imageData` (base64). Provide exactly ONE. `filePath` must be an absolute path inside the model directory or `mcp.server.allowedPathRoots`. Returns the archive `imagePath` for use with view composition tools. Images are deduplicated |
 | `list-model-images` | List all images stored in the model archive with their paths and dimensions. Use the `imagePath` values with view composition tools to set images on elements, groups, or notes without re-importing |
 
 ### Batch & Mutation Control (4 tools)
@@ -415,7 +420,7 @@ A view object can also **anchor** to a target container via `update-view-object`
 | `begin-batch` | Start batch mode: mutations are queued instead of applied immediately |
 | `end-batch` | Commit all queued mutations atomically, or rollback (discard all) |
 | `get-batch-status` | Check operational mode and queued operation count |
-| `bulk-mutate` | Execute multiple mutations as a single compound command with 0-indexed back-references (`$N.id` resolves to the result of operation N; a create tool cannot reference its own not-yet-created result) and optional `continueOnError`. Among its operations is the view-scoped `set-view-label-expression`, which stamps one `labelExpression` template (e.g. `${name} ${property:evidenceMark}`) onto every eligible object on a view in a single atomic op: retroactive, idempotent, and type-filterable (default scope is ArchiMate **element** objects; optional `objectTypes` widens to notes/groups). A non-blank-name guard skips a blank-named object when *setting* (no half-empty glyphs) but is bypassed when *clearing*; the per-op result reports `appliedCount` / `skippedCount`. One sweep = one undo unit |
+| `bulk-mutate` | Execute multiple mutations as a single compound command with 0-indexed back-references (`$N.id` resolves to the result of operation N; a create tool cannot reference its own not-yet-created result) and optional `continueOnError`. Among its operations is the view-scoped `set-view-label-expression`, which stamps one `labelExpression` template (e.g. `${name} ${property:evidenceMark}`) onto every eligible object on a view in a single atomic op: retroactive, idempotent, and type-filterable (default scope is ArchiMate **element** objects; optional `objectTypes` widens to notes/groups). A non-blank-name guard skips a blank-named object when *setting* (no half-empty glyphs) but is bypassed when *clearing*; the per-op result reports `appliedCount` / `skippedCount`. One sweep = one undo unit Optional dryRun validates and previews without applying. |
 
 ### Undo / Redo (2 tools)
 
@@ -449,7 +454,7 @@ All query tools support response optimisation parameters:
 
 ## MCP Resources
 
-The server provides 14 reference resources accessible to LLM clients.
+The server provides 15 reference resources accessible to LLM clients (14 Markdown guides/recipes plus 1 dynamic JSON metamodel schema).
 
 ### Prompts
 
@@ -468,6 +473,7 @@ The server provides 14 reference resources accessible to LLM clients.
 | `archimate://reference/archimate-relationships` | All ArchiMate relationship types with valid source/target combinations and usage guidance |
 | `archimate://reference/archimate-specializations` | Specialization (IS-A subtype) vocabulary: when to use specializations vs properties, common patterns per layer, and the discovery/create/audit/delete tool pipeline |
 | `archimate://reference/archimate-view-patterns` | Curated viewpoint patterns, layout algorithm guidance, and diagramming best practices for composing ArchiMate views |
+| `archimate://reference/archimate-metamodel.json` | Machine-readable JSON (`application/json`) ArchiMate 3.2 metamodel: layers, element types, relationship source/target compatibility matrix, semantic attributes, and official Archi viewpoints |
 
 ### Viewpoint Recipes
 

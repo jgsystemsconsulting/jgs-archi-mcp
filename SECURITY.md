@@ -29,7 +29,7 @@ flowchart LR
         agent["LLM agent<br/>(Claude Code, Cline, …)"]
         subgraph archi["Archi + MCP Server"]
             gate["Default guards:<br/>loopback bind ·<br/>Origin/Host check ·<br/>request limits"]
-            tools["69 MCP tools<br/>(incl. mutate, delete,<br/>file read/write)"]
+            tools["74 MCP tools<br/>(incl. mutate, delete,<br/>file read/write)"]
             human["Human approval gate<br/>(fail-safe GATED)"]
             model["Your ArchiMate model"]
             gate --> tools
@@ -64,6 +64,8 @@ These hold with **zero configuration**: they are on out of the box.
 | **Bounded remote-image download** | Image fetches from a URL are stream-capped *before* buffering, so an oversized or endless response cannot exhaust memory. | Memory DoS via a hostile image URL. |
 | **Secrets in the OS keychain** | The bearer token and the TLS keystore password are stored in Equinox secure storage (macOS Keychain / Windows Credential Store), **never** in cleartext on disk. The server **fails closed** rather than falling back to plaintext or to serving unauthenticated. | Secret-scanner exposure; cleartext secret theft. |
 | **Validation parity with Archi** | Model mutations are never stricter nor more forgiving than Archi itself, so MCP-created models stay consistent and cannot be coerced into an invalid state the GUI would reject. | Malformed-model / inconsistency attacks. |
+| **Dry-run writes nothing** | `dryRun: true` on a mutation tool validates and previews only. It bypasses nothing: no model write, no undo entry, and no approval proposal, so the approval gate is unaffected because no state changes. | An agent previewing a change cannot smuggle it past the human gate. |
+| **Filesystem path allowlist** | `add-image-to-model` (`filePath`) and `export-view` (a non-blank `outputDirectory`) are confined to the open model file's directory, or to `mcp.server.allowedPathRoots` when that preference is set. A path that resolves outside, including through `..` or a symlink, is rejected. When no root can be determined the call is rejected. A root that is itself a symlink allows the symlink's real target, because both sides of the check use real paths. | A prompt-injected agent reading or writing arbitrary files through the Archi process. |
 
 ---
 
@@ -79,7 +81,7 @@ them on or put controls around them.
 | **Other local processes** | Any process on your machine can reach a loopback server. | The bearer token raises the bar to "knows the secret." On a shared or untrusted machine, treat the loopback port as reachable by anything local and gate it with the token. |
 | **Binding beyond `127.0.0.1`** | Off by default; a prefs warning appears when you change it. | If you bind to a LAN/`0.0.0.0` address, securing the surface is **on you**: a firewall rule or trusted network, **plus** the bearer token, **plus** TLS. The preferences page warns you when you cross this line. |
 | **Prompt injection driving the agent** | The human approval gate is the backstop, not a filter. | A poisoned document can convince an agent to call a destructive or file-touching tool. **Keep approval mode GATED** for any agent acting on untrusted input, and review the plain-language Pending Approvals cards before approving. The gate is your control: use it. |
-| **Filesystem paths** *(known limitation)* | `add-image-to-model` reads any readable absolute path; `export-view` writes to any writable directory. There is **no workspace-root allowlist yet**. | Until path-allowlisting ships, assume any file the Archi process can read may be read into the model, and any directory it can write may receive an export. Run with approval mode GATED and review file-touching operations. Tracked for hardening. |
+| **Widening the path allowlist** | File reads and file writes stay inside the open model directory. A blank `outputDirectory` on `export-view` still writes to the system temp directory, because the server chooses that path. | Set `mcp.server.allowedPathRoots` (absolute paths, separated by `;` on Windows and `:` elsewhere) to replace the model directory with an explicit list. There is no preferences-page field for this key. |
 
 ---
 
