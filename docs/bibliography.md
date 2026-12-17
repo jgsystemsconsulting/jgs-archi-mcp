@@ -5,7 +5,7 @@ description: Numbered research bibliography for the layout engine and routing pi
 
 # Bibliography
 
-This file is the canonical reference list for the algorithmic foundations of the layout engine and the routing pipeline (maintained privately alongside the source), which cite into this list by number, e.g. `[4]` linking to entry [4] below.
+This file is the canonical reference list for the algorithmic foundations of the layout engine and the routing pipeline, which cite into this list by number, e.g. `[4]` linking to entry [4] below.
 
 Entries marked **empirical** in the per-stage map at the end of this document have no academic basis cited because the implementation is a project-specific contribution or a vendor-compatibility adaptation.
 
