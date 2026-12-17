@@ -9,7 +9,7 @@ This glossary is the single source of truth for the metric acronyms (M1–M6, R8
 
 ## Layout-quality metrics
 
-`assess-layout` reports these metrics. Each one names a specific, perceptible defect class so an LLM agent can act on it directly. For the full rating model and thresholds, see the layout engine's assessor design (maintained privately alongside the source).
+`assess-layout` reports these metrics. Each one names a specific, perceptible defect class so an LLM agent can act on it directly. For the sibling agent skills and worked examples, see [jgs-archi-skills](https://github.com/jgsystemsconsulting/jgs-archi-skills) ([site](https://jgsystemsconsulting.github.io/jgs-archi-skills/)) and [jgs-archi-skills-we](https://github.com/jgsystemsconsulting/jgs-archi-skills-we) ([site](https://jgsystemsconsulting.github.io/jgs-archi-skills-we/)).
 
 | Metric | Result field | What it measures |
 |---|---|---|
