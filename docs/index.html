@@ -8,6 +8,7 @@
 <link rel="canonical" href="https://jgsystemsconsulting.github.io/jgs-archi-mcp/">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
 <meta property="og:title" content="JGS Archi Bridge">
 <meta property="og:description" content="An Archi plugin that gives AI agents live, undo-able write access to your open ArchiMate model over MCP. 74 tools, native undo, loopback default, human approval gate.">
 <meta property="og:type" content="website">
@@ -48,31 +49,46 @@
 </script>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
-<header class="masthead"><div class="wrap">
+<div class="masthead"><div class="wrap">
   <span>CLASSIFICATION: <b>PUBLIC</b></span>
   <span>LICENCE: <b>MIT</b></span>
   <span>DOC-ID: <b>JGSC-ARCHI-MCP</b></span>
   <span>REV <b>1.1.0</b></span>
-</div></header>
+</div></div>
 
-<nav class="site" aria-label="Site"><div class="wrap">
-  <a class="brand" href="index.html" aria-label="JG Systems Consulting home"><img src="images/jgs-emblem.png" alt="" width="28" height="28"></a>
-  <a href="#home">Overview</a>
-  <a href="#how-it-works">How it works</a>
-  <a href="#why">Why</a>
-  <a href="#capabilities">Capabilities</a>
-  <a href="#value">Who it is for</a>
-  <a href="#install">Install</a>
-  <a href="#security">Security</a>
-  <a href="#about">About</a>
-  <a href="https://github.com/jgsystemsconsulting/jgs-archi-mcp">Repository</a>
-  <a href="https://jgsystemsconsulting.github.io/jgs-archi-skills/">Skills</a>
-  <a href="https://jgsystemsconsulting.github.io/jgs-archi-skills-we/">Examples</a>
-  <a href="https://labs.jgsystemsconsulting.com/licensing.html">Licensing</a>
-</div></nav>
+<header class="site-header">
+  <nav aria-label="Main" class="site-nav wrap">
+    <a class="brand" href="index.html" aria-label="JG Systems Consulting home"><img src="images/jgs-emblem.png" alt="" width="32" height="32"><span class="brand-wordmark">JG SYSTEMS</span></a>
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-panel" aria-label="Open menu">
+      <svg class="icon-open" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M1 4H17M1 9H17M1 14H17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <svg class="icon-close" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" style="display:none"><path d="M1 1L17 17M17 1L1 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <div id="nav-panel" class="nav-panel">
+      <ul class="nav-links">
+        <li><a href="https://jgsystemsconsulting.github.io/jgs-archi-skills/">Skills</a></li>
+        <li><a href="https://jgsystemsconsulting.github.io/jgs-archi-skills-we/">Examples</a></li>
+        <li><a href="https://www.jgsystemsconsulting.com/">JG Systems</a></li>
+        <li><a href="https://github.com/jgsystemsconsulting/jgs-archi-mcp">Repository</a></li>
+      </ul>
+      <div class="nav-drawer-sections">
+        <span class="label">On this page</span>
+        <a href="#home">Overview</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#why">Why</a>
+        <a href="#capabilities">Capabilities</a>
+        <a href="#value">Who it is for</a>
+        <a href="#install">Install</a>
+        <a href="#security">Security</a>
+        <a href="#about">About</a>
+        <a href="https://labs.jgsystemsconsulting.com/licensing.html">Licensing</a>
+      </div>
+    </div>
+  </nav>
+</header>
 
-<main>
+<main id="main">
 <div class="hero" id="home"><div class="wrap">
   <span class="label" style="display:block;margin-bottom:.6rem">&sect;00 &middot; JGS Archi Bridge</span>
   <h1>AI agents that edit your live ArchiMate model, not a copy of it.</h1>
@@ -99,6 +115,19 @@
     <img src="title-card.png" alt="jgs-archi-mcp skill overview title card: Eclipse plugin exposing ArchiMate models to AI agents over MCP, with QR code linking to the repository" width="1280" height="720" style="width:100%;height:auto;display:block;border-radius:6px;border:1px solid var(--line)">
   </div>
 </div></div>
+
+<nav class="section-nav" aria-label="On this page"><div class="wrap">
+  <span class="label">Sections</span>
+  <a href="#home">Overview</a>
+  <a href="#how-it-works">How it works</a>
+  <a href="#why">Why</a>
+  <a href="#capabilities">Capabilities</a>
+  <a href="#value">Who it is for</a>
+  <a href="#install">Install</a>
+  <a href="#security">Security</a>
+  <a href="#about">About</a>
+  <a href="https://labs.jgsystemsconsulting.com/licensing.html">Licensing</a>
+</div></nav>
 
 <section id="how-it-works"><div class="wrap">
   <div class="shead"><span class="label">&sect;01 &middot; How it works</span><h2>The agent drives Archi, live, through Archi's own edit engine.</h2></div>
@@ -401,7 +430,26 @@
 </div></section>
 </main>
 
-<footer><div class="wrap">
+<footer class="site-footer"><div class="wrap">
+  <div class="footer-top">
+    <div class="footer-brand">
+      <img src="images/jgs-emblem.png" alt="" width="48" height="48">
+      <div>
+        <p class="footer-brand-name">JG SYSTEMS CONSULTING LTD.</p>
+        <p class="footer-brand-addr">Brookfield Court, Garforth, LS25 1NB, England &amp; Wales</p>
+        <p class="footer-brand-tag">ENGINEERING TOGETHER</p>
+      </div>
+    </div>
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="https://www.jgsystemsconsulting.com/">JG Systems</a>
+      <a href="https://labs.jgsystemsconsulting.com/">Labs</a>
+      <a href="https://jgsystemsconsulting.github.io/jgs-archi-skills/">Skills</a>
+      <a href="https://jgsystemsconsulting.github.io/jgs-archi-mcp/">Bridge</a>
+      <a href="https://jgsystemsconsulting.github.io/jgs-archi-skills-we/">Examples</a>
+      <a href="https://sentinel.jgsystemsconsulting.com/">Sentinel Log</a>
+      <a href="https://www.linkedin.com/company/jg-systems-consulting-ltd">LinkedIn</a>
+    </nav>
+  </div>
   <div class="tblock">
     <div><span class="label">Product</span><b>jgs-archi-mcp</b></div>
     <div><span class="label">Rev</span><b>1.1.0</b></div>
